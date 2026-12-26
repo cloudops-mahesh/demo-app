@@ -2,13 +2,17 @@ pipeline {
     agent { label 'linux-agent' }
 
     options {
-        timeout(time: 20, unit: 'MINUTES')
+        timeout(time: 30, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '5'))
         disableConcurrentBuilds()
     }
 
     parameters {
         booleanParam(name: 'RUN_TESTS', defaultValue: true, description: 'Run unit tests?')
+    }
+
+    environment {
+        IMAGE = "mahesh0185/demo-app:${BUILD_NUMBER}"
     }
 
     stages {
@@ -23,9 +27,28 @@ pipeline {
         stage('Package') {
             steps { sh './mvnw -B -ntp package -DskipTests' }
         }
+        stage('Docker Build') {
+            steps { sh 'docker build -t "$IMAGE" .' }
+        }
+        stage('Image Scan') {
+            steps {
+                sh 'trivy image --timeout 15m --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"'
+            }
+        }
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
+                    sh '''
+                        echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+                        docker push "$IMAGE"
+                    '''
+                }
+            }
+        }
     }
 
     post {
+        always { sh 'docker logout || true; docker image rm "$IMAGE" || true' }
         success { archiveArtifacts artifacts: 'target/*.jar' }
         failure { echo 'Build failed. Check the stage marked red.' }
     }
