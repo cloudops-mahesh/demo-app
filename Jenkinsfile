@@ -6,7 +6,7 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '5'))
         disableConcurrentBuilds()
     }
-    
+
         triggers {
         pollSCM('H/2 * * * *')
     }
@@ -41,7 +41,7 @@ pipeline {
             steps { sh './mvnw -B -ntp package -DskipTests' }
         }
         stage('Docker Build') {
-            steps { sh 'docker build -t "$IMAGE" .' }
+                        steps { sh 'touch target/*.jar && docker build -t "$IMAGE" .' }
         }
         stage('Image Scan') {
             steps {
