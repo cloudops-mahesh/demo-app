@@ -6,6 +6,10 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '5'))
         disableConcurrentBuilds()
     }
+    
+        triggers {
+        pollSCM('H/2 * * * *')
+    }
 
     parameters {
         booleanParam(name: 'RUN_TESTS', defaultValue: true, description: 'Run unit tests?')
@@ -29,7 +33,7 @@ pipeline {
         stage('Code Scan') {
             steps {
                 withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                    sh './mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.organization="$SONAR_ORG" -Dsonar.projectKey="$SONAR_PROJECT"'
+                                        sh './mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.organization="$SONAR_ORG" -Dsonar.projectKey="$SONAR_PROJECT" -Dsonar.qualitygate.wait=true'
                 }
             }
         }
