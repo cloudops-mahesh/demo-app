@@ -12,7 +12,9 @@ pipeline {
     }
 
     environment {
-        IMAGE = "mahesh0185/demo-app:${BUILD_NUMBER}"
+        IMAGE         = "mahesh0185/demo-app:${BUILD_NUMBER}"
+        SONAR_ORG     = 'cloudops-mahesh'
+        SONAR_PROJECT = 'cloudops-mahesh_demo-app'
     }
 
     stages {
@@ -23,6 +25,13 @@ pipeline {
             when { expression { params.RUN_TESTS } }
             steps { sh './mvnw -B -ntp test' }
             post { always { junit 'target/surefire-reports/*.xml' } }
+        }
+        stage('Code Scan') {
+            steps {
+                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                    sh './mvnw -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.organization="$SONAR_ORG" -Dsonar.projectKey="$SONAR_PROJECT"'
+                }
+            }
         }
         stage('Package') {
             steps { sh './mvnw -B -ntp package -DskipTests' }
