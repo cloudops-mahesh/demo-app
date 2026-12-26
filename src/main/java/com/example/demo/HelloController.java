@@ -7,6 +7,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class HelloController {
     @GetMapping("/")
     public String hello() {
-        return "Hello from Jenkins CI/CD - v1";
+        return "Hello from Jenkins CI/CD - v2";
     }
 }
